@@ -26,7 +26,7 @@ from ..const import (
     URL_GET_DEVICES, URL_SEND_COMMAND_ZONT_OLD,
     MIN_TEMP_AIR, MAX_TEMP_AIR, MIN_TEMP_GVS, MAX_TEMP_GVS, MIN_TEMP_FLOOR,
     MAX_TEMP_FLOOR, MATCHES_GVS, MATCHES_FLOOR,
-    BINARY_SENSOR_TYPES, URL_GET_DEVICES_OLD, NO_ERROR,
+    BINARY_SENSOR_TYPES, URL_GET_DEVICES_OLD, NO_ERROR, ADAPTER_FLAGS,
     ZONT_API_URL, MATCHES_HEATING, MIN_TEMP_HEATING, MAX_TEMP_HEATING,
 )
 
@@ -128,6 +128,7 @@ class Zont:
             self._create_radio_sensors(device)
             self._create_sensors_of_boiler(device)
             self._create_actuator_sensors(device)
+            self._create_adapter_sensors(device)
 
     @staticmethod
     def _create_radio_sensors(device: DeviceZONT):
@@ -263,6 +264,35 @@ class Zont:
                 unit='txt',
                 attributes={'testing': tap.testing},
             ))
+
+    @staticmethod
+    def _create_adapter_sensors(device: DeviceZONT):
+        """
+        Создаёт для каждого адаптера цифровой шины бинарные сенсоры
+        флагов: авария, отопление, ГВС, горелка. Числовые значения АЦШ
+        ZONT и так отдаёт в датчиках.
+        """
+        if device.actuators is None:
+            return
+        for adapter in device.actuators.adapters:
+            # Без связи с АЦШ или котлом флаги в status старые.
+            no_data = adapter.unknown or adapter.no_connection
+            values = {
+                flag.get('flag'): flag.get('value')
+                for flag in adapter.status or []
+            }
+            for code, name in ADAPTER_FLAGS.items():
+                # Пока горелка не горит, адаптер не присылает флаги:
+                # нет булева значения - флаг выключен.
+                value = values.get(code) is True
+                device.sensors.append(SensorZONT(
+                    id=f'{adapter.id}_{code}',
+                    name=f'{adapter.name} {name}',
+                    type=(TypeOfSensor.BOILER_FAILURE if code == 'f'
+                          else TypeOfSensor.ROOM_THERMOSTAT),
+                    status=StateOfSensor.OK,
+                    triggered=None if no_data else value,
+                ))
 
     def get_device(self, device_id: int) -> DeviceZONT | None:
         """Получить устройство по его id"""

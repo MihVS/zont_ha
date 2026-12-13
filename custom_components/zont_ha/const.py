@@ -97,6 +97,14 @@ BINARY_SENSOR_TYPES = (
     'room_thermostat', 'pump',
 )
 
+# Флаги адаптера цифровой шины, для которых создаются бинарные сенсоры.
+ADAPTER_FLAGS = {
+    'f': 'Ошибка',
+    'ch': 'Отопление',
+    'dhw': 'ГВС',
+    'fl': 'Горелка',
+}
+
 MIN_TEMP_AIR = 5
 MAX_TEMP_AIR = 35
 MIN_TEMP_GVS = 25

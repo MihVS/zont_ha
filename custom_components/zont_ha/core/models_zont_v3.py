@@ -207,6 +207,8 @@ class AdapterZONT(ControlEntityZONT):
 
     no_connection: bool
     failed: bool
+    unknown: bool = False
+    status: list[dict] | None = None
     heating: list[dict] | None = None
     dhw: list[dict] | None = None
 
