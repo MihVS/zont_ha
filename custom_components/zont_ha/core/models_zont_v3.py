@@ -222,6 +222,32 @@ class ActuatorsZONT(BaseModel):
     adapters: list[AdapterZONT] = Field(default_factory=list)
 
 
+class ConnStateZONT(BaseModel):
+    """Связь с сервером."""
+
+    connection_channel: str | None = None
+
+
+class GSMConnectionZONT(BaseModel):
+    """Канал GSM."""
+
+    level: float | None = None
+
+
+class WiFiConnectionZONT(BaseModel):
+    """Канал Wi-Fi."""
+
+    rssi: float | None = None
+
+
+class ConnectionZONT(BaseModel):
+    """Каналы связи прибора."""
+
+    conn_state: ConnStateZONT | None = None
+    gsm: GSMConnectionZONT | None = None
+    wifi: WiFiConnectionZONT | None = None
+
+
 class DeviceZONT(BaseEntityZONT):
     """Модель контроллера"""
 
@@ -235,6 +261,7 @@ class DeviceZONT(BaseEntityZONT):
     sim_info: SimZONT = None
     scenarios: list[ScenarioZONT] = Field(default_factory=list)
     actuators: ActuatorsZONT = None
+    connection: ConnectionZONT | None = None
 
     # car_state: CarStateZONT = Field(default_factory=list)
 

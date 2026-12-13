@@ -34,6 +34,8 @@ class TypeOfSensor(Enum):
     PUMP = 'pump'
     TAP = 'tap'
     SIM_PAID_UNTIL = 'sim_paid_until'
+    CONNECTION = 'connection'
+    SIGNAL_LEVEL = 'signal_level'
     OTHER = 'other'
 
 

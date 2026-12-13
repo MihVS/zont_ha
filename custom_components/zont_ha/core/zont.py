@@ -28,6 +28,7 @@ from ..const import (
     MAX_TEMP_FLOOR, MATCHES_GVS, MATCHES_FLOOR,
     BINARY_SENSOR_TYPES, URL_GET_DEVICES_OLD, NO_ERROR, ADAPTER_FLAGS,
     ZONT_API_URL, MATCHES_HEATING, MIN_TEMP_HEATING, MAX_TEMP_HEATING,
+    CONNECTION_CHANNELS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -130,6 +131,7 @@ class Zont:
             self._create_actuator_sensors(device)
             self._create_adapter_sensors(device)
             self._create_sim_sensor(device)
+            self._create_connection_sensors(device)
 
     @staticmethod
     def _create_radio_sensors(device: DeviceZONT):
@@ -307,6 +309,42 @@ class Zont:
             status=StateOfSensor.OK,
             value=device.sim_info.sim_paid_until,
         ))
+
+    @staticmethod
+    def _create_connection_sensors(device: DeviceZONT):
+        """Создаёт сенсоры канала связи и уровня сигнала Wi-Fi и GSM."""
+        connection = device.connection
+        if connection is None:
+            return
+        if connection.conn_state is not None:
+            channel = connection.conn_state.connection_channel
+            device.sensors.append(SensorZONT(
+                id='connection_channel',
+                name='Канал связи',
+                type=TypeOfSensor.CONNECTION,
+                status=StateOfSensor.OK,
+                # Незнакомый канал показываем как пришёл из API.
+                value=CONNECTION_CHANNELS.get(channel, channel),
+                unit='txt'
+            ))
+        if connection.wifi is not None:
+            device.sensors.append(SensorZONT(
+                id='wifi_rssi',
+                name='Wi-Fi',
+                type=TypeOfSensor.SIGNAL_STRENGTH,
+                status=StateOfSensor.OK,
+                value=connection.wifi.rssi,
+                unit='дБм'
+            ))
+        if connection.gsm is not None:
+            device.sensors.append(SensorZONT(
+                id='gsm_level',
+                name='GSM',
+                type=TypeOfSensor.SIGNAL_LEVEL,
+                status=StateOfSensor.OK,
+                value=connection.gsm.level,
+                unit='%'
+            ))
 
     def get_device(self, device_id: int) -> DeviceZONT | None:
         """Получить устройство по его id"""
