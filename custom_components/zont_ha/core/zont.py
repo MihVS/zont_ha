@@ -129,6 +129,7 @@ class Zont:
             self._create_sensors_of_boiler(device)
             self._create_actuator_sensors(device)
             self._create_adapter_sensors(device)
+            self._create_sim_sensor(device)
 
     @staticmethod
     def _create_radio_sensors(device: DeviceZONT):
@@ -293,6 +294,19 @@ class Zont:
                     status=StateOfSensor.OK,
                     triggered=None if no_data else value,
                 ))
+
+    @staticmethod
+    def _create_sim_sensor(device: DeviceZONT):
+        """Создаёт сенсор даты, до которой оплачена сим-карта."""
+        if device.sim_info is None or not device.sim_info.sim_paid_until:
+            return
+        device.sensors.append(SensorZONT(
+            id='sim_paid_until',
+            name='SIM оплачена до',
+            type=TypeOfSensor.SIM_PAID_UNTIL,
+            status=StateOfSensor.OK,
+            value=device.sim_info.sim_paid_until,
+        ))
 
     def get_device(self, device_id: int) -> DeviceZONT | None:
         """Получить устройство по его id"""

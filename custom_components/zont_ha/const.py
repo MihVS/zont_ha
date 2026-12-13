@@ -68,6 +68,7 @@ VALID_UNITS = {
 ZONT_SENSOR_TYPE = {
     'dhw_speed': 'volume_flow_rate',
     'tap': None,
+    'sim_paid_until': 'date',
 }
 
 SENSOR_TYPE_ICON = {
@@ -77,6 +78,7 @@ SENSOR_TYPE_ICON = {
     'signal_strength': 'mdi:wifi-arrow-up-down',
     'pump': 'mdi:pump',
     'tap': 'mdi:valve',
+    'sim_paid_until': 'mdi:sim',
 }
 
 VALID_TYPE_SENSOR = {

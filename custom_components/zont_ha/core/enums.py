@@ -33,6 +33,7 @@ class TypeOfSensor(Enum):
     BATTERY = 'battery'
     PUMP = 'pump'
     TAP = 'tap'
+    SIM_PAID_UNTIL = 'sim_paid_until'
     OTHER = 'other'
 
 
