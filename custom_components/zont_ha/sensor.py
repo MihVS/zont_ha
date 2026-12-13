@@ -87,6 +87,10 @@ class ZontSensor(CoordinatorEntity, SensorEntity):
         """Возвращает единицу измерения сенсора из API zont"""
         return get_unit_sensor(self._sensor)
 
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        return self._sensor.attributes
+
     @cached_property
     def unique_id(self) -> str:
         return self._unique_id
@@ -117,4 +121,5 @@ class ZontSensor(CoordinatorEntity, SensorEntity):
                 f'с {self._sensor.value} на {sensor.value}')
         self._sensor.value = validate_value_sensor(
             sensor.value, self._sensor.value)
+        self._sensor.attributes = sensor.attributes
         self.async_write_ha_state()

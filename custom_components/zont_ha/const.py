@@ -66,14 +66,17 @@ VALID_UNITS = {
 }
 
 ZONT_SENSOR_TYPE = {
-    'dhw_speed': 'volume_flow_rate'
+    'dhw_speed': 'volume_flow_rate',
+    'tap': None,
 }
 
 SENSOR_TYPE_ICON = {
     'boiler_failure_text': 'mdi:wrench-outline',
     'dhw_speed': 'mdi:waves-arrow-right',
     'modulation': 'mdi:fire',
-    'signal_strength': 'mdi:wifi-arrow-up-down'
+    'signal_strength': 'mdi:wifi-arrow-up-down',
+    'pump': 'mdi:pump',
+    'tap': 'mdi:valve',
 }
 
 VALID_TYPE_SENSOR = {
@@ -91,7 +94,7 @@ VALID_TYPE_SENSOR = {
 
 BINARY_SENSOR_TYPES = (
     'leakage', 'smoke', 'opening', 'motion', 'discrete', 'boiler_failure',
-    'room_thermostat',
+    'room_thermostat', 'pump',
 )
 
 MIN_TEMP_AIR = 5

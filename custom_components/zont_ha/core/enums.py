@@ -31,6 +31,8 @@ class TypeOfSensor(Enum):
     GAS = 'gas'
     SIGNAL_STRENGTH = 'signal_strength'
     BATTERY = 'battery'
+    PUMP = 'pump'
+    TAP = 'tap'
     OTHER = 'other'
 
 

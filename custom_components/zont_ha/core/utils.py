@@ -4,7 +4,7 @@ from http import HTTPStatus
 from aiohttp import ClientResponse, ContentTypeError
 
 from .exceptions import ResponseZontError
-from .models_zont_v3 import SensorZONT, DeviceZONT
+from .models_zont_v3 import SensorZONT, DeviceZONT, TapZONT
 from ..const import (
     HEATING_MODES, VALID_TYPE_SENSOR, ZONT_SENSOR_TYPE, UNIT_BY_TYPE,
     VALID_UNITS, BINARY_SENSOR_TYPES
@@ -143,3 +143,18 @@ def is_binary_sensor(sensor: SensorZONT) -> bool:
     if sensor.type.value in BINARY_SENSOR_TYPES:
         return True
     return False
+
+
+def get_tap_state(tap: TapZONT) -> str:
+    """Положение смесителя для сенсора."""
+    if tap.failed:
+        return 'Ошибка'
+    if tap.opening:
+        return 'Открывается'
+    if tap.closing:
+        return 'Закрывается'
+    if tap.opened:
+        return 'Открыт'
+    if tap.closed:
+        return 'Закрыт'
+    return 'В покое'

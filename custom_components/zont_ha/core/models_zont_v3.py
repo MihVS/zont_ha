@@ -90,6 +90,7 @@ class SensorZONT(BaseEntityZONT):
     signal_strength: SignalOfSensor | None = None
     color: str | None = None
     icon: str | None = None
+    attributes: dict | None = None
 
 
 class GuardZoneZONT(ControlEntityZONT):
@@ -175,6 +176,8 @@ class RelayZONT(ControlEntityZONT):
 
     on: bool
     failed: bool
+    testing: bool = False
+    unknown: bool = False
 
 
 class PumpZONT(ControlEntityZONT):
@@ -182,6 +185,8 @@ class PumpZONT(ControlEntityZONT):
 
     on: bool
     summer_mode: bool
+    testing: bool = False
+    unknown: bool = False
 
 
 class TapZONT(ControlEntityZONT):
@@ -193,6 +198,8 @@ class TapZONT(ControlEntityZONT):
     closing: bool
     closed: bool
     failed: bool
+    testing: bool = False
+    unknown: bool = False
 
 
 class AdapterZONT(ControlEntityZONT):

@@ -20,7 +20,7 @@ from .models_zont_v3 import (
     HeatingModeZONT, GuardZoneZONT, StatusZONT,
     ToggleButtonsZONT, ButtonZONT
 )
-from .utils import check_send_command
+from .utils import check_send_command, get_tap_state
 from .zont_request import ZontRequestManager
 from ..const import (
     URL_GET_DEVICES, URL_SEND_COMMAND_ZONT_OLD,
@@ -38,7 +38,7 @@ StateZont = namedtuple('StateZont', [
 
 TypeBinarySensorZont = namedtuple('TypeBinarySensorZont', [
     'leakage', 'smoke', 'opening', 'motion', 'discrete', 'boiler_failure',
-    'room_thermostat'
+    'room_thermostat', 'pump'
 ])
 
 type_binary_sensor = TypeBinarySensorZont(*BINARY_SENSOR_TYPES)
@@ -127,6 +127,7 @@ class Zont:
         for device in self.data.devices:
             self._create_radio_sensors(device)
             self._create_sensors_of_boiler(device)
+            self._create_actuator_sensors(device)
 
     @staticmethod
     def _create_radio_sensors(device: DeviceZONT):
@@ -219,6 +220,49 @@ class Zont:
                 self._create_boiler_active_sensor(circuit, device)
                 self._create_boiler_target_temp_sensor(circuit, device)
                 self._create_boiler_actual_temp_sensor(circuit, device)
+
+    @staticmethod
+    def _create_actuator_sensors(device: DeviceZONT):
+        """
+        Создаёт сенсоры насосов, реле и смесителей.
+        Управлять ими через API v3 нельзя, поэтому только состояние.
+        """
+        if device.actuators is None:
+            return
+        for pump in device.actuators.pumps:
+            device.sensors.append(SensorZONT(
+                id=f'{pump.id}_pump',
+                name=pump.name,
+                type=TypeOfSensor.PUMP,
+                status=StateOfSensor.OK,
+                triggered=None if pump.unknown else pump.on,
+                attributes={
+                    'summer_mode': pump.summer_mode,
+                    'testing': pump.testing,
+                },
+            ))
+        for relay in device.actuators.relays:
+            device.sensors.append(SensorZONT(
+                id=f'{relay.id}_relay',
+                name=relay.name,
+                type=TypeOfSensor.DISCRETE,
+                status=StateOfSensor.OK,
+                triggered=None if relay.unknown else relay.on,
+                attributes={
+                    'failed': relay.failed,
+                    'testing': relay.testing,
+                },
+            ))
+        for tap in device.actuators.taps:
+            device.sensors.append(SensorZONT(
+                id=f'{tap.id}_tap',
+                name=tap.name,
+                type=TypeOfSensor.TAP,
+                status=StateOfSensor.OK,
+                value=None if tap.unknown else get_tap_state(tap),
+                unit='txt',
+                attributes={'testing': tap.testing},
+            ))
 
     def get_device(self, device_id: int) -> DeviceZONT | None:
         """Получить устройство по его id"""
