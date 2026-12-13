@@ -344,6 +344,17 @@ class Zont:
         val_max = circuit.max
         if self._validate_min_max_values_temp(val_min, val_max):
             return val_min, val_max
+        _LOGGER.debug(f'Пределы контура "{circuit.name}" '
+                      f'({circuit.type.value}) из API: '
+                      f'min={val_min!r}, max={val_max!r}')
+        if circuit.type == TypeOfCircuit.CONSUMER:
+            # Тип отопительного контура по названию не угадываем: он может
+            # греть и воздух, и воду (бассейн, БКН). Берём широкий диапазон.
+            _LOGGER.warning(f'Не удалось получить пределы регулировки '
+                            f'температуры для контура: "{circuit.name}". '
+                            f'Взят диапазон отопительного контура '
+                            f'{MIN_TEMP_HEATING}-{MAX_TEMP_HEATING}.')
+            return MIN_TEMP_HEATING, MAX_TEMP_HEATING
         _LOGGER.warning(f'Не удалось получить пределы регулировки температуры'
                         f' для контура: "{circuit.name}". Значения взяты'
                         f' исходя из названия контура.')
