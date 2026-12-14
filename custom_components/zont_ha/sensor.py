@@ -1,4 +1,5 @@
 import logging
+from datetime import date, datetime
 from functools import cached_property
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
@@ -13,6 +14,7 @@ from .const import (
     DOMAIN, SENSOR_TYPE_ICON, UNIT_BY_TYPE,
     CURRENT_ENTITY_IDS, ENTRIES
 )
+from .core.enums import TypeOfSensor
 from .core.models_zont_v3 import SensorZONT, DeviceZONT
 from .core.utils import (
     get_devise_class_sensor, get_unit_sensor, validate_value_sensor,
@@ -73,8 +75,15 @@ class ZontSensor(CoordinatorEntity, SensorEntity):
         return f'{self._device.name}_{self._sensor.name}'
 
     @property
-    def native_value(self) -> float | str:
+    def native_value(self) -> float | str | date:
         """Возвращает состояние сенсора"""
+        if self._sensor.type == TypeOfSensor.SIM_PAID_UNTIL:
+            # API отдаёт дату строкой ДД-ММ-ГГГГ.
+            try:
+                return datetime.strptime(
+                    self._sensor.value, '%d-%m-%Y').date()
+            except (TypeError, ValueError):
+                return None
         if self._sensor.type == 'battery' and isinstance(self._sensor.value, float):
             return int(self._sensor.value)
         elif isinstance(self._sensor.value, float):
@@ -86,6 +95,10 @@ class ZontSensor(CoordinatorEntity, SensorEntity):
     def native_unit_of_measurement(self) -> str | None:
         """Возвращает единицу измерения сенсора из API zont"""
         return get_unit_sensor(self._sensor)
+
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        return self._sensor.attributes
 
     @cached_property
     def unique_id(self) -> str:
@@ -117,4 +130,5 @@ class ZontSensor(CoordinatorEntity, SensorEntity):
                 f'с {self._sensor.value} на {sensor.value}')
         self._sensor.value = validate_value_sensor(
             sensor.value, self._sensor.value)
+        self._sensor.attributes = sensor.attributes
         self.async_write_ha_state()

@@ -20,14 +20,15 @@ from .models_zont_v3 import (
     HeatingModeZONT, GuardZoneZONT, StatusZONT,
     ToggleButtonsZONT, ButtonZONT
 )
-from .utils import check_send_command
+from .utils import check_send_command, get_tap_state
 from .zont_request import ZontRequestManager
 from ..const import (
     URL_GET_DEVICES, URL_SEND_COMMAND_ZONT_OLD,
     MIN_TEMP_AIR, MAX_TEMP_AIR, MIN_TEMP_GVS, MAX_TEMP_GVS, MIN_TEMP_FLOOR,
     MAX_TEMP_FLOOR, MATCHES_GVS, MATCHES_FLOOR,
-    BINARY_SENSOR_TYPES, URL_GET_DEVICES_OLD, NO_ERROR,
+    BINARY_SENSOR_TYPES, URL_GET_DEVICES_OLD, NO_ERROR, ADAPTER_FLAGS,
     ZONT_API_URL, MATCHES_HEATING, MIN_TEMP_HEATING, MAX_TEMP_HEATING,
+    CONNECTION_CHANNELS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,7 +39,7 @@ StateZont = namedtuple('StateZont', [
 
 TypeBinarySensorZont = namedtuple('TypeBinarySensorZont', [
     'leakage', 'smoke', 'opening', 'motion', 'discrete', 'boiler_failure',
-    'room_thermostat'
+    'room_thermostat', 'pump'
 ])
 
 type_binary_sensor = TypeBinarySensorZont(*BINARY_SENSOR_TYPES)
@@ -127,6 +128,10 @@ class Zont:
         for device in self.data.devices:
             self._create_radio_sensors(device)
             self._create_sensors_of_boiler(device)
+            self._create_actuator_sensors(device)
+            self._create_adapter_sensors(device)
+            self._create_sim_sensor(device)
+            self._create_connection_sensors(device)
 
     @staticmethod
     def _create_radio_sensors(device: DeviceZONT):
@@ -219,6 +224,127 @@ class Zont:
                 self._create_boiler_active_sensor(circuit, device)
                 self._create_boiler_target_temp_sensor(circuit, device)
                 self._create_boiler_actual_temp_sensor(circuit, device)
+
+    @staticmethod
+    def _create_actuator_sensors(device: DeviceZONT):
+        """
+        Создаёт сенсоры насосов, реле и смесителей.
+        Управлять ими через API v3 нельзя, поэтому только состояние.
+        """
+        if device.actuators is None:
+            return
+        for pump in device.actuators.pumps:
+            device.sensors.append(SensorZONT(
+                id=f'{pump.id}_pump',
+                name=pump.name,
+                type=TypeOfSensor.PUMP,
+                status=StateOfSensor.OK,
+                triggered=None if pump.unknown else pump.on,
+                attributes={
+                    'summer_mode': pump.summer_mode,
+                    'testing': pump.testing,
+                },
+            ))
+        for relay in device.actuators.relays:
+            device.sensors.append(SensorZONT(
+                id=f'{relay.id}_relay',
+                name=relay.name,
+                type=TypeOfSensor.DISCRETE,
+                status=StateOfSensor.OK,
+                triggered=None if relay.unknown else relay.on,
+                attributes={
+                    'failed': relay.failed,
+                    'testing': relay.testing,
+                },
+            ))
+        for tap in device.actuators.taps:
+            device.sensors.append(SensorZONT(
+                id=f'{tap.id}_tap',
+                name=tap.name,
+                type=TypeOfSensor.TAP,
+                status=StateOfSensor.OK,
+                value=None if tap.unknown else get_tap_state(tap),
+                unit='txt',
+                attributes={'testing': tap.testing},
+            ))
+
+    @staticmethod
+    def _create_adapter_sensors(device: DeviceZONT):
+        """
+        Создаёт для каждого адаптера цифровой шины бинарные сенсоры
+        флагов: авария, отопление, ГВС, горелка. Числовые значения АЦШ
+        ZONT и так отдаёт в датчиках.
+        """
+        if device.actuators is None:
+            return
+        for adapter in device.actuators.adapters:
+            # Без связи с АЦШ или котлом флаги в status старые.
+            no_data = adapter.unknown or adapter.no_connection
+            values = {
+                flag.get('flag'): flag.get('value')
+                for flag in adapter.status or []
+            }
+            for code, name in ADAPTER_FLAGS.items():
+                # Пока горелка не горит, адаптер не присылает флаги:
+                # нет булева значения - флаг выключен.
+                value = values.get(code) is True
+                device.sensors.append(SensorZONT(
+                    id=f'{adapter.id}_{code}',
+                    name=f'{adapter.name} {name}',
+                    type=(TypeOfSensor.BOILER_FAILURE if code == 'f'
+                          else TypeOfSensor.ROOM_THERMOSTAT),
+                    status=StateOfSensor.OK,
+                    triggered=None if no_data else value,
+                ))
+
+    @staticmethod
+    def _create_sim_sensor(device: DeviceZONT):
+        """Создаёт сенсор даты, до которой оплачена сим-карта."""
+        if device.sim_info is None or not device.sim_info.sim_paid_until:
+            return
+        device.sensors.append(SensorZONT(
+            id='sim_paid_until',
+            name='SIM оплачена до',
+            type=TypeOfSensor.SIM_PAID_UNTIL,
+            status=StateOfSensor.OK,
+            value=device.sim_info.sim_paid_until,
+        ))
+
+    @staticmethod
+    def _create_connection_sensors(device: DeviceZONT):
+        """Создаёт сенсоры канала связи и уровня сигнала Wi-Fi и GSM."""
+        connection = device.connection
+        if connection is None:
+            return
+        if connection.conn_state is not None:
+            channel = connection.conn_state.connection_channel
+            device.sensors.append(SensorZONT(
+                id='connection_channel',
+                name='Канал связи',
+                type=TypeOfSensor.CONNECTION,
+                status=StateOfSensor.OK,
+                # Незнакомый канал показываем как пришёл из API.
+                value=CONNECTION_CHANNELS.get(channel, channel),
+                unit='txt'
+            ))
+        if connection.wifi is not None:
+            device.sensors.append(SensorZONT(
+                id='wifi_rssi',
+                name='Wi-Fi',
+                type=TypeOfSensor.SIGNAL_STRENGTH,
+                status=StateOfSensor.OK,
+                value=connection.wifi.rssi,
+                unit='дБм'
+            ))
+        if connection.gsm is not None:
+            device.sensors.append(SensorZONT(
+                id='gsm_level',
+                name='GSM',
+                type=TypeOfSensor.SIGNAL_LEVEL,
+                status=StateOfSensor.OK,
+                value=connection.gsm.level,
+                unit='%'
+            ))
 
     def get_device(self, device_id: int) -> DeviceZONT | None:
         """Получить устройство по его id"""

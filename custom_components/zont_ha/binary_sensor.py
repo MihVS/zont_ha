@@ -9,7 +9,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import ZontCoordinator
 from .const import (
-    DOMAIN, CURRENT_ENTITY_IDS, ENTRIES
+    DOMAIN, CURRENT_ENTITY_IDS, ENTRIES, SENSOR_TYPE_ICON
 )
 from .core.models_zont_v3 import (SensorZONT, DeviceZONT, StatusZONT)
 from .core.utils import is_binary_sensor
@@ -114,6 +114,7 @@ class ZontBinarySensor(CoordinatorEntity, BinarySensorEntity):
         self._sensor: SensorZONT = sensor
         self._unique_id: str = unique_id
         self._attr_device_info = coordinator.devices_info(device.id)
+        self._attr_icon = SENSOR_TYPE_ICON.get(sensor.type.value)
 
     @property
     def name(self) -> str:
@@ -139,6 +140,8 @@ class ZontBinarySensor(CoordinatorEntity, BinarySensorEntity):
                 return BinarySensorDeviceClass.PROBLEM
             case type_binary_sensor.room_thermostat:
                 return BinarySensorDeviceClass.HEAT
+            case type_binary_sensor.pump:
+                return BinarySensorDeviceClass.RUNNING
             case _:
                 return None
 
@@ -146,6 +149,10 @@ class ZontBinarySensor(CoordinatorEntity, BinarySensorEntity):
     def is_on(self) -> bool | None:
         """Return true if the binary sensor is on."""
         return self._sensor.triggered
+
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        return self._sensor.attributes
 
     def __repr__(self) -> str:
         if not self.hass:
@@ -160,11 +167,17 @@ class ZontBinarySensor(CoordinatorEntity, BinarySensorEntity):
             self._device.id,
             self._sensor.id
         )
+        if sensor is None:
+            # Сенсор не пришёл в этом опросе: показываем unknown.
+            self._sensor.triggered = None
+            self.async_write_ha_state()
+            return
         if sensor.triggered != self._sensor.triggered:
             _LOGGER.debug(
                 f'Бинарный сенсор "{self._device.name}_{self._sensor.name}" '
                 f'обновился с {self._sensor.triggered} на {sensor.triggered}')
         self._sensor.triggered = sensor.triggered
+        self._sensor.attributes = sensor.attributes
         self.async_write_ha_state()
 
 

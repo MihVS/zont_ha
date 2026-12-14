@@ -90,6 +90,7 @@ class SensorZONT(BaseEntityZONT):
     signal_strength: SignalOfSensor | None = None
     color: str | None = None
     icon: str | None = None
+    attributes: dict | None = None
 
 
 class GuardZoneZONT(ControlEntityZONT):
@@ -175,6 +176,8 @@ class RelayZONT(ControlEntityZONT):
 
     on: bool
     failed: bool
+    testing: bool = False
+    unknown: bool = False
 
 
 class PumpZONT(ControlEntityZONT):
@@ -182,6 +185,8 @@ class PumpZONT(ControlEntityZONT):
 
     on: bool
     summer_mode: bool
+    testing: bool = False
+    unknown: bool = False
 
 
 class TapZONT(ControlEntityZONT):
@@ -193,6 +198,8 @@ class TapZONT(ControlEntityZONT):
     closing: bool
     closed: bool
     failed: bool
+    testing: bool = False
+    unknown: bool = False
 
 
 class AdapterZONT(ControlEntityZONT):
@@ -200,6 +207,8 @@ class AdapterZONT(ControlEntityZONT):
 
     no_connection: bool
     failed: bool
+    unknown: bool = False
+    status: list[dict] | None = None
     heating: list[dict] | None = None
     dhw: list[dict] | None = None
 
@@ -211,6 +220,32 @@ class ActuatorsZONT(BaseModel):
     pumps: list[PumpZONT] = Field(default_factory=list)
     taps: list[TapZONT] = Field(default_factory=list)
     adapters: list[AdapterZONT] = Field(default_factory=list)
+
+
+class ConnStateZONT(BaseModel):
+    """Связь с сервером."""
+
+    connection_channel: str | None = None
+
+
+class GSMConnectionZONT(BaseModel):
+    """Канал GSM."""
+
+    level: float | None = None
+
+
+class WiFiConnectionZONT(BaseModel):
+    """Канал Wi-Fi."""
+
+    rssi: float | None = None
+
+
+class ConnectionZONT(BaseModel):
+    """Каналы связи прибора."""
+
+    conn_state: ConnStateZONT | None = None
+    gsm: GSMConnectionZONT | None = None
+    wifi: WiFiConnectionZONT | None = None
 
 
 class DeviceZONT(BaseEntityZONT):
@@ -226,6 +261,7 @@ class DeviceZONT(BaseEntityZONT):
     sim_info: SimZONT = None
     scenarios: list[ScenarioZONT] = Field(default_factory=list)
     actuators: ActuatorsZONT = None
+    connection: ConnectionZONT | None = None
 
     # car_state: CarStateZONT = Field(default_factory=list)
 

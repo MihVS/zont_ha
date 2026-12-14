@@ -42,7 +42,8 @@ UNIT_BY_TYPE = {
     'power_source': UnitOfEnergy.KILO_WATT_HOUR,
     'discrete': UnitOfElectricPotential.VOLT,
     'signal_strength': SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
-    'battery': PERCENTAGE
+    'battery': PERCENTAGE,
+    'signal_level': PERCENTAGE
 }
 
 VALID_UNITS = {
@@ -66,14 +67,23 @@ VALID_UNITS = {
 }
 
 ZONT_SENSOR_TYPE = {
-    'dhw_speed': 'volume_flow_rate'
+    'dhw_speed': 'volume_flow_rate',
+    'tap': None,
+    'sim_paid_until': 'date',
+    'connection': None,
+    'signal_level': None,
 }
 
 SENSOR_TYPE_ICON = {
     'boiler_failure_text': 'mdi:wrench-outline',
     'dhw_speed': 'mdi:waves-arrow-right',
     'modulation': 'mdi:fire',
-    'signal_strength': 'mdi:wifi-arrow-up-down'
+    'signal_strength': 'mdi:wifi-arrow-up-down',
+    'pump': 'mdi:pump',
+    'tap': 'mdi:valve',
+    'sim_paid_until': 'mdi:sim',
+    'connection': 'mdi:access-point-network',
+    'signal_level': 'mdi:signal',
 }
 
 VALID_TYPE_SENSOR = {
@@ -89,10 +99,25 @@ VALID_TYPE_SENSOR = {
     'energy': 'кВт•ч'
 }
 
+# Названия каналов связи прибора для сенсора "Канал связи".
+CONNECTION_CHANNELS = {
+    'wifi': 'Wi-Fi',
+    'gsm': 'GSM',
+    'ethernet': 'Ethernet',
+}
+
 BINARY_SENSOR_TYPES = (
     'leakage', 'smoke', 'opening', 'motion', 'discrete', 'boiler_failure',
-    'room_thermostat',
+    'room_thermostat', 'pump',
 )
+
+# Флаги адаптера цифровой шины, для которых создаются бинарные сенсоры.
+ADAPTER_FLAGS = {
+    'f': 'Ошибка',
+    'ch': 'Отопление',
+    'dhw': 'ГВС',
+    'fl': 'Горелка',
+}
 
 MIN_TEMP_AIR = 5
 MAX_TEMP_AIR = 35
